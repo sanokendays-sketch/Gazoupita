@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小さな道具｜画像ぴったりくん</title>
+  <link rel="icon" type="image/png" href="app-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero-title-row">
+        <img class="app-icon" src="app-icon.png" alt="ノートパソコンを使うカメのアイコン" width="104" height="104">
+        <div class="hero-copy">
+          <p class="series-name">カメおやじAI工房の小さな道具</p>
+          <h1>画像ぴったりくん</h1>
+          <p class="hero-text">画像を入れて、用途を選んで、ぴったりサイズのPNGを作れます。</p>
+          <p class="safe-note">画像はサーバーに送信されません。お使いのブラウザ内だけで処理します。</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="tool-card" aria-labelledby="upload-title">
+      <div class="section-heading">
+        <span class="step-mark">1</span>
+        <div>
+          <h2 id="upload-title">画像を入れる</h2>
+          <p>jpg / png / webp を選ぶか、ここへドラッグしてください。</p>
+        </div>
+      </div>
+
+      <div class="drop-area" id="dropArea">
+        <p class="drop-main">ここに画像をドラッグ＆ドロップ</p>
+        <p class="drop-sub">または</p>
+        <label class="file-button" for="imageInput">画像を選ぶ</label>
+        <input id="imageInput" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+      </div>
+    </section>
+
+    <section class="tool-card" aria-labelledby="size-title">
+      <div class="section-heading">
+        <span class="step-mark">2</span>
+        <div>
+          <h2 id="size-title">サイズを選ぶ</h2>
+          <p>作りたい用途を選ぶだけで、幅と高さが決まります。</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field-label" for="presetSelect">
+          用途
+          <select id="presetSelect">
+            <option value="1280x670">Note見出し画像：1280 × 670</option>
+            <option value="1200x675">X投稿画像：1200 × 675</option>
+            <option value="1080x1080">Instagram正方形：1080 × 1080</option>
+            <option value="1080x1350">Instagram縦長：1080 × 1350</option>
+            <option value="370x320">LINEスタンプ：370 × 320</option>
+            <option value="512x512">アイコン：512 × 512</option>
+            <option value="1280x720">YouTubeサムネイル：1280 × 720</option>
+            <option value="custom">カスタムサイズ</option>
+          </select>
+        </label>
+
+        <div class="custom-size" id="customSizeBox" hidden>
+          <label class="field-label" for="customWidth">
+            幅
+            <input id="customWidth" type="number" min="1" step="1" inputmode="numeric" placeholder="例：800">
+          </label>
+          <label class="field-label" for="customHeight">
+            高さ
+            <input id="customHeight" type="number" min="1" step="1" inputmode="numeric" placeholder="例：800">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-card" aria-labelledby="mode-title">
+      <div class="section-heading">
+        <span class="step-mark">3</span>
+        <div>
+          <h2 id="mode-title">整え方を選ぶ</h2>
+          <p>写真を大きく見せるか、全体を残すかを選べます。</p>
+        </div>
+      </div>
+
+      <fieldset class="mode-group">
+        <legend class="visually-hidden">リサイズ方式</legend>
+        <label class="mode-option">
+          <input type="radio" name="resizeMode" value="cover" checked>
+          <span>
+            <strong>ぴったり切り抜き</strong>
+            <small>指定サイズいっぱいに入れます。</small>
+          </span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="resizeMode" value="contain">
+          <span>
+            <strong>余白ありで全体表示</strong>
+            <small>画像全体を残して白い余白を足します。</small>
+          </span>
+        </label>
+      </fieldset>
+    </section>
+
+    <section class="tool-card focus-card" id="focusArea" aria-labelledby="focus-title">
+      <div class="section-heading">
+        <span class="step-mark">4</span>
+        <div>
+          <h2 id="focus-title">見せたい位置を調整</h2>
+          <p>ぴったり切り抜きのとき、画像のどこを中心にするか調整できます。</p>
+        </div>
+      </div>
+
+      <p class="focus-note" id="focusModeNote">ぴったり切り抜きで使えます。最初は中央です。</p>
+
+      <div class="focus-layout">
+        <div class="focus-pad" role="group" aria-label="見せたい位置">
+          <button type="button" class="focus-button" data-focus-x="-100" data-focus-y="-100">左上</button>
+          <button type="button" class="focus-button" data-focus-x="0" data-focus-y="-100">上</button>
+          <button type="button" class="focus-button" data-focus-x="100" data-focus-y="-100">右上</button>
+          <button type="button" class="focus-button" data-focus-x="-100" data-focus-y="0">左</button>
+          <button type="button" class="focus-button is-active" data-focus-x="0" data-focus-y="0" aria-pressed="true">中央</button>
+          <button type="button" class="focus-button" data-focus-x="100" data-focus-y="0">右</button>
+          <button type="button" class="focus-button" data-focus-x="-100" data-focus-y="100">左下</button>
+          <button type="button" class="focus-button" data-focus-x="0" data-focus-y="100">下</button>
+          <button type="button" class="focus-button" data-focus-x="100" data-focus-y="100">右下</button>
+        </div>
+
+        <div class="focus-sliders">
+          <label class="slider-label" for="focusXSlider">
+            <span>横位置</span>
+            <output id="focusXValue" for="focusXSlider">中央</output>
+            <input id="focusXSlider" type="range" min="-100" max="100" step="1" value="0">
+            <span class="slider-ends" aria-hidden="true">
+              <span>左</span>
+              <span>中央</span>
+              <span>右</span>
+            </span>
+          </label>
+
+          <label class="slider-label" for="focusYSlider">
+            <span>縦位置</span>
+            <output id="focusYValue" for="focusYSlider">中央</output>
+            <input id="focusYSlider" type="range" min="-100" max="100" step="1" value="0">
+            <span class="slider-ends" aria-hidden="true">
+              <span>上</span>
+              <span>中央</span>
+              <span>下</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-card preview-card" aria-labelledby="preview-title">
+      <div class="section-heading">
+        <span class="step-mark">5</span>
+        <div>
+          <h2 id="preview-title">仕上がりを見る</h2>
+          <p>元画像と変換後を並べて確認できます。</p>
+        </div>
+      </div>
+
+      <div class="preview-grid">
+        <article class="preview-panel">
+          <h3>元画像</h3>
+          <div class="preview-box empty" id="originalPreviewBox">
+            <img id="originalPreview" alt="元画像のプレビュー" hidden>
+            <p id="originalPlaceholder">まだ画像がありません</p>
+          </div>
+          <p class="image-size" id="originalSize">元画像：-</p>
+        </article>
+
+        <article class="preview-panel">
+          <h3>変換後画像</h3>
+          <div class="preview-box empty" id="resultPreviewBox">
+            <img id="resultPreview" alt="変換後画像のプレビュー" hidden>
+            <p id="resultPlaceholder">変換するとここに表示されます</p>
+          </div>
+          <p class="image-size" id="resultSize">変換後：-</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="action-area" aria-label="実行ボタン">
+      <p class="message" id="messageArea" role="status" aria-live="polite"></p>
+      <div class="button-row">
+        <button class="primary-button" id="convertButton" type="button" disabled>このサイズに変換</button>
+        <a class="secondary-button disabled" id="downloadButton" href="#" download="image-pittari.png" aria-disabled="true">画像をダウンロード</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
