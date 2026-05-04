@@ -154,9 +154,34 @@
       </div>
     </section>
 
-    <section class="tool-card preview-card" aria-labelledby="preview-title">
+    <section class="tool-card scale-card" aria-labelledby="scale-title">
       <div class="section-heading">
         <span class="step-mark">5</span>
+        <div>
+          <h2 id="scale-title">画像の大きさを調整</h2>
+          <p>画像を少し大きくしたり、小さくしたりできます。</p>
+        </div>
+      </div>
+
+      <div class="scale-layout">
+        <label class="slider-label scale-slider-label" for="imageScaleSlider">
+          <span>画像の大きさ</span>
+          <output id="imageScaleValue" for="imageScaleSlider">100%</output>
+          <input id="imageScaleSlider" type="range" min="50" max="200" step="1" value="100">
+          <span class="slider-ends scale-ends" aria-hidden="true">
+            <span>50%</span>
+            <span>100%</span>
+            <span>200%</span>
+          </span>
+        </label>
+
+        <button class="scale-reset-button" id="scaleResetButton" type="button">100%に戻す</button>
+      </div>
+    </section>
+
+    <section class="tool-card preview-card" aria-labelledby="preview-title">
+      <div class="section-heading">
+        <span class="step-mark">6</span>
         <div>
           <h2 id="preview-title">仕上がりを見る</h2>
           <p>元画像と変換後を並べて確認できます。</p>

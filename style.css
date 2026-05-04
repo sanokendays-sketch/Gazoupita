@@ -473,6 +473,14 @@ input[type="number"]:focus {
   min-width: 0;
 }
 
+.scale-layout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: end;
+  min-width: 0;
+}
+
 .slider-label {
   display: grid;
   gap: 8px;
@@ -484,6 +492,27 @@ input[type="number"]:focus {
   color: var(--brown-dark);
   font-size: 0.92rem;
   font-weight: 800;
+}
+
+.scale-slider-label output {
+  font-size: 1rem;
+}
+
+.scale-reset-button {
+  min-height: 52px;
+  padding: 12px 18px;
+  color: var(--brown-dark);
+  font-weight: 800;
+  background: #fff7e8;
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.scale-reset-button:hover {
+  color: var(--paper);
+  background: var(--brown);
 }
 
 input[type="range"] {
@@ -509,6 +538,30 @@ input[type="range"]::-moz-range-thumb {
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.scale-ends {
+  position: relative;
+  display: block;
+  min-height: 1.5em;
+}
+
+.scale-ends span {
+  position: absolute;
+  top: 0;
+}
+
+.scale-ends span:nth-child(1) {
+  left: 0;
+}
+
+.scale-ends span:nth-child(2) {
+  left: 33.333%;
+  transform: translateX(-50%);
+}
+
+.scale-ends span:nth-child(3) {
+  right: 0;
 }
 
 .preview-grid {
@@ -708,6 +761,7 @@ input[type="range"]::-moz-range-thumb {
   .custom-size,
   .mode-group,
   .focus-layout,
+  .scale-layout,
   .preview-grid,
   .button-row {
     grid-template-columns: 1fr;
@@ -803,7 +857,8 @@ input[type="range"]::-moz-range-thumb {
   .file-button,
   .primary-button,
   .secondary-button,
-  .btn {
+  .btn,
+  .scale-reset-button {
     width: 100%;
     min-height: 54px;
     padding: 12px 14px;
@@ -837,6 +892,10 @@ input[type="range"]::-moz-range-thumb {
 
   .focus-sliders {
     gap: 20px;
+  }
+
+  .scale-layout {
+    gap: 14px;
   }
 
   .slider-label {

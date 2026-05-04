@@ -17,6 +17,9 @@ const focusXSlider = document.getElementById("focusXSlider");
 const focusYSlider = document.getElementById("focusYSlider");
 const focusXValue = document.getElementById("focusXValue");
 const focusYValue = document.getElementById("focusYValue");
+const imageScaleSlider = document.getElementById("imageScaleSlider");
+const imageScaleValue = document.getElementById("imageScaleValue");
+const scaleResetButton = document.getElementById("scaleResetButton");
 
 const originalPreview = document.getElementById("originalPreview");
 const originalPreviewBox = document.getElementById("originalPreviewBox");
@@ -138,8 +141,20 @@ focusYSlider.addEventListener("input", () => {
   updateResultAfterFocusChange();
 });
 
+imageScaleSlider.addEventListener("input", () => {
+  updateScaleUi();
+  updateResultAfterAdjustmentChange();
+});
+
+scaleResetButton.addEventListener("click", () => {
+  imageScaleSlider.value = "100";
+  updateScaleUi();
+  updateResultAfterAdjustmentChange();
+});
+
 updateFocusAvailability();
 updateFocusUi();
+updateScaleUi();
 
 function loadImage(file) {
   if (!isAcceptedImage(file)) {
@@ -224,6 +239,8 @@ function convertImage() {
 
     canvas.width = targetSize.width;
     canvas.height = targetSize.height;
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, targetSize.width, targetSize.height);
 
     const resizeMode = document.querySelector('input[name="resizeMode"]:checked').value;
 
@@ -272,59 +289,40 @@ function getTargetSize() {
   };
 }
 
-// 指定サイズいっぱいに見せるため、見せたい位置を基準に切り抜きます。
+// 指定サイズいっぱいを100%として、倍率と見せたい位置を反映して描きます。
 function drawCover(context, targetWidth, targetHeight) {
-  const sourceWidth = originalImage.naturalWidth;
-  const sourceHeight = originalImage.naturalHeight;
-  const sourceRatio = sourceWidth / sourceHeight;
-  const targetRatio = targetWidth / targetHeight;
-
-  let cropWidth = sourceWidth;
-  let cropHeight = sourceHeight;
-  let cropX = 0;
-  let cropY = 0;
-
-  if (sourceRatio > targetRatio) {
-    cropWidth = sourceHeight * targetRatio;
-  } else {
-    cropHeight = sourceWidth / targetRatio;
-  }
-
-  const focusPosition = getFocusPosition();
-  const maxOffsetX = Math.max(0, sourceWidth - cropWidth);
-  const maxOffsetY = Math.max(0, sourceHeight - cropHeight);
-
-  cropX = (maxOffsetX / 2) + (maxOffsetX / 2) * (focusPosition.x / 100);
-  cropY = (maxOffsetY / 2) + (maxOffsetY / 2) * (focusPosition.y / 100);
-  cropX = clamp(cropX, 0, maxOffsetX);
-  cropY = clamp(cropY, 0, maxOffsetY);
-
-  context.drawImage(
-    originalImage,
-    cropX,
-    cropY,
-    cropWidth,
-    cropHeight,
-    0,
-    0,
-    targetWidth,
-    targetHeight
-  );
+  drawScaledImage(context, targetWidth, targetHeight, "cover");
 }
 
-// 画像全体が見えるように縮小し、足りない部分を白で埋めます。
+// 画像全体が見える状態を100%として、倍率と見せたい位置を反映して描きます。
 function drawContain(context, targetWidth, targetHeight) {
+  drawScaledImage(context, targetWidth, targetHeight, "contain");
+}
+
+function drawScaledImage(context, targetWidth, targetHeight, mode) {
   const sourceWidth = originalImage.naturalWidth;
   const sourceHeight = originalImage.naturalHeight;
-  const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
-  const drawWidth = sourceWidth * scale;
-  const drawHeight = sourceHeight * scale;
-  const drawX = (targetWidth - drawWidth) / 2;
-  const drawY = (targetHeight - drawHeight) / 2;
+  const baseScale = mode === "cover"
+    ? Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight)
+    : Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+  const imageScale = getImageScale();
+  const drawWidth = sourceWidth * baseScale * imageScale;
+  const drawHeight = sourceHeight * baseScale * imageScale;
+  const focusPosition = getFocusPosition();
+  const drawX = getFocusedDrawOffset(targetWidth, drawWidth, focusPosition.x);
+  const drawY = getFocusedDrawOffset(targetHeight, drawHeight, focusPosition.y);
 
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, targetWidth, targetHeight);
   context.drawImage(originalImage, drawX, drawY, drawWidth, drawHeight);
+}
+
+function getFocusedDrawOffset(targetLength, drawLength, focusValue) {
+  if (drawLength >= targetLength) {
+    const maxHidden = drawLength - targetLength;
+    return -((maxHidden / 2) + (maxHidden / 2) * (focusValue / 100));
+  }
+
+  const maxSpace = targetLength - drawLength;
+  return (maxSpace / 2) + (maxSpace / 2) * (focusValue / 100);
 }
 
 function getFocusPosition() {
@@ -332,6 +330,10 @@ function getFocusPosition() {
     x: Number(focusXSlider.value),
     y: Number(focusYSlider.value)
   };
+}
+
+function getImageScale() {
+  return Number(imageScaleSlider.value) / 100;
 }
 
 function updateFocusUi() {
@@ -352,22 +354,26 @@ function updateFocusUi() {
 function updateFocusAvailability() {
   const isCoverMode = getResizeMode() === "cover";
 
-  focusArea.classList.toggle("is-muted", !isCoverMode);
+  focusArea.classList.remove("is-muted");
   focusModeNote.textContent = isCoverMode
-    ? "ぴったり切り抜きで使えます。最初は中央です。"
-    : "このモードでは画像全体を表示するため、位置調整は不要です。";
+    ? "ぴったり切り抜きと大きさ調整に合わせて、見せたい位置を動かせます。"
+    : "余白ありでも、大きさ調整後の画像位置を動かせます。";
 
   focusButtons.forEach((button) => {
-    button.disabled = !isCoverMode;
+    button.disabled = false;
   });
-  focusXSlider.disabled = !isCoverMode;
-  focusYSlider.disabled = !isCoverMode;
+  focusXSlider.disabled = false;
+  focusYSlider.disabled = false;
 }
 
 function updateResultAfterFocusChange() {
+  updateResultAfterAdjustmentChange();
+}
+
+function updateResultAfterAdjustmentChange() {
   clearMessage();
 
-  if (!originalImage || !resultObjectUrl || getResizeMode() !== "cover") {
+  if (!originalImage || !resultObjectUrl) {
     return;
   }
 
@@ -379,6 +385,10 @@ function updateResultAfterFocusChange() {
 
 function getResizeMode() {
   return document.querySelector('input[name="resizeMode"]:checked').value;
+}
+
+function updateScaleUi() {
+  imageScaleValue.textContent = `${imageScaleSlider.value}%`;
 }
 
 function formatFocusValue(value, direction) {
