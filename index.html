@@ -30,12 +30,13 @@
         </div>
       </div>
 
-      <div class="drop-area" id="dropArea">
-        <p class="drop-main">ここに画像をドラッグ＆ドロップ</p>
-        <p class="drop-sub">または</p>
-        <label class="file-button" for="imageInput">画像を選ぶ</label>
-        <input id="imageInput" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-      </div>
+      <label class="drop-area upload-area" id="uploadArea" for="fileInput">
+        <span class="upload-icon" aria-hidden="true">📷</span>
+        <span class="drop-main upload-text">タップして画像をえらぶ</span>
+        <span class="drop-sub upload-sub">またはここにドラッグ＆ドロップ</span>
+        <span class="upload-paste-hint">スクショを撮って <kbd>Ctrl</kbd> + <kbd>V</kbd> でも貼り付けられます</span>
+      </label>
+      <input id="fileInput" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
     </section>
 
     <section class="tool-card" aria-labelledby="size-title">
@@ -185,9 +186,12 @@
 
     <section class="action-area" aria-label="実行ボタン">
       <p class="message" id="messageArea" role="status" aria-live="polite"></p>
-      <div class="button-row">
+      <div class="button-row convert-row">
         <button class="primary-button" id="convertButton" type="button" disabled>このサイズに変換</button>
-        <a class="secondary-button disabled" id="downloadButton" href="#" download="image-pittari.png" aria-disabled="true">画像をダウンロード</a>
+      </div>
+      <div class="actions actions-secondary">
+        <button class="btn btn-primary" id="downloadBtn" type="button" disabled>画像を保存する</button>
+        <button class="btn btn-share" id="shareBtn" type="button" disabled>シェアする</button>
       </div>
     </section>
   </main>

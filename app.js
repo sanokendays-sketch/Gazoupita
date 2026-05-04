@@ -1,13 +1,14 @@
 const acceptedFileTypes = ["image/jpeg", "image/png", "image/webp"];
 
-const imageInput = document.getElementById("imageInput");
-const dropArea = document.getElementById("dropArea");
+const fileInput = document.getElementById("fileInput");
+const uploadArea = document.getElementById("uploadArea");
 const presetSelect = document.getElementById("presetSelect");
 const customSizeBox = document.getElementById("customSizeBox");
 const customWidthInput = document.getElementById("customWidth");
 const customHeightInput = document.getElementById("customHeight");
 const convertButton = document.getElementById("convertButton");
-const downloadButton = document.getElementById("downloadButton");
+const downloadBtn = document.getElementById("downloadBtn");
+const shareBtn = document.getElementById("shareBtn");
 const messageArea = document.getElementById("messageArea");
 const focusArea = document.getElementById("focusArea");
 const focusModeNote = document.getElementById("focusModeNote");
@@ -30,13 +31,14 @@ const resultSize = document.getElementById("resultSize");
 let originalImage = null;
 let originalObjectUrl = "";
 let resultObjectUrl = "";
+let resultBlob = null;
 let autoConvertTimer = 0;
 
 // ファイル選択から画像を読み込みます。
-imageInput.addEventListener("change", () => {
-  const file = imageInput.files[0];
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
   if (file) {
-    loadImageFile(file);
+    loadImage(file);
   }
 });
 
@@ -62,19 +64,27 @@ convertButton.addEventListener("click", () => {
   convertImage();
 });
 
+downloadBtn.addEventListener("click", () => {
+  downloadResult();
+});
+
+shareBtn.addEventListener("click", () => {
+  shareResult();
+});
+
 // ドラッグ＆ドロップでも同じ読み込み処理を使います。
-dropArea.addEventListener("dragover", (event) => {
+uploadArea.addEventListener("dragover", (event) => {
   event.preventDefault();
-  dropArea.classList.add("is-dragover");
+  uploadArea.classList.add("is-dragover", "dragover");
 });
 
-dropArea.addEventListener("dragleave", () => {
-  dropArea.classList.remove("is-dragover");
+uploadArea.addEventListener("dragleave", () => {
+  uploadArea.classList.remove("is-dragover", "dragover");
 });
 
-dropArea.addEventListener("drop", (event) => {
+uploadArea.addEventListener("drop", (event) => {
   event.preventDefault();
-  dropArea.classList.remove("is-dragover");
+  uploadArea.classList.remove("is-dragover", "dragover");
 
   const file = event.dataTransfer.files[0];
   if (!file) {
@@ -82,7 +92,22 @@ dropArea.addEventListener("drop", (event) => {
     return;
   }
 
-  loadImageFile(file);
+  loadImage(file);
+});
+
+// Ctrl+V / Cmd+V で、スクリーンショットなどを直接取り込めます。
+document.addEventListener("paste", (event) => {
+  const file = getImageFileFromClipboard(event);
+  if (!file) {
+    return;
+  }
+
+  if (originalImage && !window.confirm("クリップボードの画像で置きかえますか？\n今の画像と変換結果は消えます。")) {
+    return;
+  }
+
+  event.preventDefault();
+  loadImage(file);
 });
 
 document.querySelectorAll('input[name="resizeMode"]').forEach((radioButton) => {
@@ -116,7 +141,7 @@ focusYSlider.addEventListener("input", () => {
 updateFocusAvailability();
 updateFocusUi();
 
-function loadImageFile(file) {
+function loadImage(file) {
   if (!isAcceptedImage(file)) {
     showError("対応していないファイル形式です。jpg / png / webp の画像を選んでください。");
     resetOriginalImage();
@@ -152,6 +177,21 @@ function loadImageFile(file) {
   };
 
   image.src = objectUrl;
+}
+
+function getImageFileFromClipboard(event) {
+  const items = event.clipboardData?.items || window.clipboardData?.items;
+  if (!items) {
+    return null;
+  }
+
+  for (const item of items) {
+    if (item.type && item.type.startsWith("image/")) {
+      return item.getAsFile();
+    }
+  }
+
+  return null;
 }
 
 function isAcceptedImage(file) {
@@ -362,6 +402,7 @@ function showResult(blob, width, height) {
     URL.revokeObjectURL(resultObjectUrl);
   }
 
+  resultBlob = blob;
   resultObjectUrl = URL.createObjectURL(blob);
   resultPreview.src = resultObjectUrl;
   resultPreview.hidden = false;
@@ -369,12 +410,9 @@ function showResult(blob, width, height) {
   resultPreviewBox.classList.remove("empty");
   resultSize.textContent = `変換後：${width} × ${height} px`;
 
-  downloadButton.href = resultObjectUrl;
-  downloadButton.download = `image-pittari-${width}x${height}.png`;
-  downloadButton.classList.remove("disabled");
-  downloadButton.setAttribute("aria-disabled", "false");
+  setOutputReady(true);
 
-  showSuccess("できました！下のボタンから保存できます。");
+  showSuccess("できました！下のボタンから保存やシェアができます。");
 }
 
 function clearResult() {
@@ -383,15 +421,13 @@ function clearResult() {
     resultObjectUrl = "";
   }
 
+  resultBlob = null;
   resultPreview.removeAttribute("src");
   resultPreview.hidden = true;
   resultPlaceholder.hidden = false;
   resultPreviewBox.classList.add("empty");
   resultSize.textContent = "変換後：-";
-  downloadButton.href = "#";
-  downloadButton.download = "image-pittari.png";
-  downloadButton.classList.add("disabled");
-  downloadButton.setAttribute("aria-disabled", "true");
+  setOutputReady(false);
 }
 
 function resetOriginalImage() {
@@ -407,8 +443,72 @@ function resetOriginalImage() {
   originalPreviewBox.classList.add("empty");
   originalSize.textContent = "元画像：-";
   convertButton.disabled = true;
-  imageInput.value = "";
+  fileInput.value = "";
   clearResult();
+}
+
+function setOutputReady(ready) {
+  downloadBtn.disabled = !ready;
+  shareBtn.disabled = !ready;
+}
+
+function buildFilename(prefix) {
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  return `${prefix}_${timestamp}.png`;
+}
+
+async function buildResultBlob() {
+  return resultBlob;
+}
+
+async function downloadResult() {
+  const blob = await buildResultBlob();
+  if (!blob) {
+    showError("先に画像を変換してください。");
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = buildFilename("pittari");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+async function shareResult() {
+  const blob = await buildResultBlob();
+  if (!blob) {
+    showError("先に画像を変換してください。");
+    return;
+  }
+
+  const filename = buildFilename("pittari");
+  const file = new File([blob], filename, { type: "image/png" });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: "画像ぴったりくん",
+        text: "カメおやじAI工房で作りました"
+      });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") {
+        return;
+      }
+
+      showError("共有がうまくいきませんでした。「画像を保存する」をお試しください。");
+      return;
+    }
+  }
+
+  showError("このブラウザは共有機能に対応していません。「画像を保存する」をお使いください。");
 }
 
 function showError(message) {
